@@ -1,0 +1,448 @@
+--// Utility Menu + Auto Cash + Auto Rebirth + Buy Dice Menu + Auto Buy Dice + Auto Hatch
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Player = game:GetService("Players").LocalPlayer
+
+local Network = ReplicatedStorage:WaitForChild("Network")
+local ClaimCash = Network:WaitForChild("Client"):WaitForChild("ClaimCash")
+local Rebirth = Network:WaitForChild("Client"):WaitForChild("Rebirth")
+local PurchaseItem = Network:WaitForChild("Client"):WaitForChild("PurchaseItem")
+local HatchRemote = Network:WaitForChild("Client"):WaitForChild("Hatch") -- New Hatch Remote
+
+-- Pedestal list
+local pedestalNames = {
+	"PedastalHolder1","PedastalHolder2","PedastalHolder3","PedastalHolder4","PedastalHolder5",
+	"PedastalHolder6","PedastalHolder7","PedastalHolder8","PedastalHolder9","PedastalHolder10"
+}
+
+-- Dice list
+local diceList = {
+	"BasicDice","SilverDice","GoldenDice","PlatinumDice","Crystal Dice","Diamond Dice",
+	"Galaxy Dice","Nebula Dice","Quantum Dice","Ascendant Dice","Singularity Dice",
+	"Devil Dice","Heavenly Dice","Cosmic Dice","Abyssal Dice","Void Dice",
+	"Ethereal Dice","Celestial Dice","Chrono Dice"
+}
+
+-- Egg list (NEW)
+local EGG_NAMES = {
+	"EggCapsule50k",
+	"EggCapsule2m",
+	"EggCapsule12m",
+	"EggCapsule100m",
+	"EggCapsule350m",
+	"EggCapsule2b",
+	"EggCapsule1t",
+	"EggCapsule100t",
+}
+
+---------------------------------------------------------------------
+-- GUI ROOT
+---------------------------------------------------------------------
+
+local ScreenGui = Instance.new("ScreenGui")
+ScreenGui.Parent = Player.PlayerGui
+
+---------------------------------------------------------------------
+-- MAIN UTILITY MENU (Adjusted for Auto-Hatch button)
+---------------------------------------------------------------------
+
+local Frame = Instance.new("Frame")
+Frame.Size = UDim2.new(0, 220, 0, 305) -- Increased size from 260 to 305
+Frame.Position = UDim2.new(0.05, 0, 0.2, 0)
+Frame.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+Frame.Active = true
+Frame.Draggable = true
+Frame.Parent = ScreenGui
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 25)
+Title.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+Title.Text = "adam da goat"
+Title.TextColor3 = Color3.fromRGB(255, 255, 255)
+Title.Parent = Frame
+
+-- Function to create menu buttons
+local function createButton(text, y)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, -20, 0, 40)
+	b.Position = UDim2.new(0, 10, 0, y)
+	b.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+	b.TextColor3 = Color3.fromRGB(255, 255, 255)
+	b.Text = text
+	b.Parent = Frame
+	return b
+end
+
+-- Existing Buttons
+local CashBtn = createButton("Auto Collect Cash: OFF", 30)
+local RebirthBtn = createButton("Auto Rebirth: OFF", 75)
+local BuyDiceBtn = createButton("Manual Buy Dice", 120)
+local AutoBuyToggleBtn = createButton("Auto Buy Dice: OFF", 165)
+AutoBuyToggleBtn.BackgroundColor3 = Color3.fromRGB(100, 30, 30)
+local AutoBuySettingsBtn = createButton("Auto Buy Settings", 210)
+AutoBuySettingsBtn.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+
+-- NEW Auto Hatch Button
+local AutoHatchMenuBtn = createButton("Open Auto Hatch Menu (down)", 255) -- New button position
+AutoHatchMenuBtn.BackgroundColor3 = Color3.fromRGB(255, 200, 0) -- Yellow for eggs 🥚
+
+---------------------------------------------------------------------
+-- AUTO HATCH MENU (NEW FRAME)
+---------------------------------------------------------------------
+
+local AutoHatchFrame = Instance.new("Frame")
+AutoHatchFrame.Size = UDim2.new(0, 250, 0, 320)
+AutoHatchFrame.Position = UDim2.new(0.75, 0, 0.2, 0) -- Positioned further right
+AutoHatchFrame.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+AutoHatchFrame.Active = true
+AutoHatchFrame.Draggable = true
+AutoHatchFrame.Visible = false
+AutoHatchFrame.Parent = ScreenGui
+
+local AHTitle = Instance.new("TextLabel")
+AHTitle.Size = UDim2.new(1, 0, 0, 25)
+AHTitle.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+AHTitle.Text = "Auto Hatch Menu"
+AHTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+AHTitle.Parent = AutoHatchFrame
+
+-- Status Label
+local StatusLabel = Instance.new("TextLabel")
+StatusLabel.Size = UDim2.new(1, 0, 0, 20)
+StatusLabel.Position = UDim2.new(0, 0, 0, 25)
+StatusLabel.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+StatusLabel.TextColor3 = Color3.fromRGB(255, 255, 255)
+StatusLabel.Text = "Status: Disabled"
+StatusLabel.Parent = AutoHatchFrame
+
+-- Auto-Hatch Main Toggle Button
+local AutoHatchToggleBtn = Instance.new("TextButton")
+AutoHatchToggleBtn.Size = UDim2.new(1, -20, 0, 40)
+AutoHatchToggleBtn.Position = UDim2.new(0, 10, 0, 50)
+AutoHatchToggleBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+AutoHatchToggleBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+AutoHatchToggleBtn.Text = "Auto-Hatch: OFF"
+AutoHatchToggleBtn.Parent = AutoHatchFrame
+
+-- Egg List Button (Opens the egg selection scrolling frame)
+local EggListOpenBtn = Instance.new("TextButton")
+EggListOpenBtn.Size = UDim2.new(1, -20, 0, 30)
+EggListOpenBtn.Position = UDim2.new(0, 10, 0, 95)
+EggListOpenBtn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+EggListOpenBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+EggListOpenBtn.Text = "Select Egg"
+EggListOpenBtn.Parent = AutoHatchFrame
+
+-- Egg Selection Scrolling Frame
+local EggListFrame = Instance.new("ScrollingFrame")
+EggListFrame.Size = UDim2.new(1, 0, 1, -135) -- Adjusted size
+EggListFrame.Position = UDim2.new(0, 0, 0, 130)
+EggListFrame.CanvasSize = UDim2.new(0, 0, 0, #EGG_NAMES * 30)
+EggListFrame.ScrollBarThickness = 6
+EggListFrame.Visible = false
+EggListFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+EggListFrame.Parent = AutoHatchFrame
+
+-- Handle opening the Auto Hatch Menu
+AutoHatchMenuBtn.MouseButton1Click:Connect(function()
+	AutoHatchFrame.Visible = not AutoHatchFrame.Visible
+end)
+
+-- AUTO HATCH LOGIC (The core logic from your provided script)
+local autoHatchEnabled = false
+local selectedEgg = nil
+local hatchLoopThread = nil
+
+--- Function to perform the actual hatching ---
+local function hatchEgg(eggName)
+	local args = {
+		eggName,
+		1 -- Hatching 1 egg at a time, as per your requests
+	}
+	-- InvokeServer will yield (wait) until the server responds
+	HatchRemote:InvokeServer(unpack(args))
+	task.wait(0.1) -- Short delay after invoking
+end
+
+--- The main looping function (runs in a separate thread) ---
+local function startHatchLoop(eggName)
+	while autoHatchEnabled and selectedEgg == eggName do
+		StatusLabel.Text = "Status: Auto-Hatching **" .. selectedEgg .. "**"
+		local success = pcall(hatchEgg, eggName)
+
+		if not success then
+			StatusLabel.Text = "Status: Error Hatching! Stopping loop."
+			autoHatchEnabled = false
+			break
+		end
+
+		task.wait(0.5) -- Loop speed
+	end
+
+	-- Logic executed when the loop stops
+	if not autoHatchEnabled then
+		StatusLabel.Text = "Status: Disabled"
+	elseif selectedEgg ~= eggName then
+		StatusLabel.Text = "Status: Egg Changed, Loop Stopped"
+	end
+	hatchLoopThread = nil
+	AutoHatchToggleBtn.Text = "Auto-Hatch: OFF"
+	AutoHatchToggleBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+end
+
+--- Function to stop the current loop ---
+local function stopHatchLoop()
+	autoHatchEnabled = false
+	StatusLabel.Text = "Status: Stopping..."
+end
+
+-- Create the Egg Selection Buttons
+for i, eggName in ipairs(EGG_NAMES) do
+	local button = Instance.new("TextButton")
+	button.Name = "EggButton_" .. eggName
+	button.Text = eggName
+	button.Size = UDim2.new(1, 0, 0, 30)
+	button.Parent = EggListFrame
+	button.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	button.TextColor3 = Color3.fromRGB(255, 255, 255)
+
+	button.MouseButton1Click:Connect(function()
+		selectedEgg = eggName
+		EggListOpenBtn.Text = "Selected: " .. selectedEgg
+		StatusLabel.Text = "Status: Egg selected: " .. selectedEgg
+		
+		-- If auto-hatch is running, stop and restart with the new egg
+		if autoHatchEnabled then
+			stopHatchLoop()
+			task.wait(0.2) -- Give the old thread a moment to clean up
+			autoHatchEnabled = true
+			AutoHatchToggleBtn.Text = "Auto-Hatch: ON - " .. selectedEgg
+			AutoHatchToggleBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+			hatchLoopThread = task.spawn(startHatchLoop, selectedEgg)
+		else
+			AutoHatchToggleBtn.Text = "Auto-Hatch: Ready (" .. selectedEgg .. ")"
+			AutoHatchToggleBtn.BackgroundColor3 = Color3.fromRGB(200, 100, 0) -- Orange Ready State
+		end
+
+		EggListFrame.Visible = false -- Hide the list after selection
+	end)
+end
+
+-- Add a UIListLayout to organize the egg buttons vertically
+local layout = Instance.new("UIListLayout")
+layout.Parent = EggListFrame
+layout.SortOrder = Enum.SortOrder.LayoutOrder
+
+-- Handle the main Auto-Hatch toggle button click
+AutoHatchToggleBtn.MouseButton1Click:Connect(function()
+	if autoHatchEnabled then
+		-- Turn OFF
+		stopHatchLoop()
+		AutoHatchToggleBtn.Text = "Auto-Hatch: OFF"
+		AutoHatchToggleBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+	elseif selectedEgg then
+		-- Turn ON
+		autoHatchEnabled = true
+		AutoHatchToggleBtn.Text = "Auto-Hatch: ON - " .. selectedEgg
+		AutoHatchToggleBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+		hatchLoopThread = task.spawn(startHatchLoop, selectedEgg)
+	else
+		-- No egg selected
+		StatusLabel.Text = "Status: Please select an egg first!"
+	end
+end)
+
+-- Handle the Egg List Button visibility
+EggListOpenBtn.MouseButton1Click:Connect(function()
+	EggListFrame.Visible = not EggListFrame.Visible
+	if EggListFrame.Visible then
+		StatusLabel.Text = "Status: Select an egg from the list."
+	else
+		StatusLabel.Text = autoHatchEnabled and "Status: Auto-Hatching" or (selectedEgg and "Status: Ready to Toggle" or "Status: Disabled")
+	end
+end)
+
+
+---
+---
+
+---------------------------------------------------------------------
+-- MANUAL BUY DICE MENU (Original frame from the first script)
+---------------------------------------------------------------------
+
+local DiceMenu = Instance.new("Frame")
+DiceMenu.Size = UDim2.new(0, 240, 0, 300)
+DiceMenu.Position = UDim2.new(0.30, 0, 0.2, 0)
+DiceMenu.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+DiceMenu.Active = true
+DiceMenu.Draggable = true
+DiceMenu.Visible = false
+DiceMenu.Parent = ScreenGui
+
+local DiceTitle = Instance.new("TextLabel")
+DiceTitle.Size = UDim2.new(1, 0, 0, 25)
+DiceTitle.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+DiceTitle.Text = "Manual Buy Dice"
+DiceTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+DiceTitle.Parent = DiceMenu
+
+-- Scrolling list
+local Scroll = Instance.new("ScrollingFrame")
+Scroll.Size = UDim2.new(1, 0, 1, -25)
+Scroll.Position = UDim2.new(0, 0, 0, 25)
+Scroll.CanvasSize = UDim2.new(0, 0, 0, #diceList * 45)
+Scroll.ScrollBarThickness = 6
+Scroll.Parent = DiceMenu
+
+for i, diceName in ipairs(diceList) do
+	local btn = Instance.new("TextButton")
+	btn.Size = UDim2.new(1, -10, 0, 40)
+	btn.Position = UDim2.new(0, 5, 0, (i - 1) * 45)
+	btn.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	btn.TextColor3 = Color3.fromRGB(255, 255, 255)
+	btn.Text = diceName
+	btn.Parent = Scroll
+
+	btn.MouseButton1Click:Connect(function()
+		PurchaseItem:InvokeServer(diceName)
+	end)
+end
+
+BuyDiceBtn.MouseButton1Click:Connect(function()
+	DiceMenu.Visible = not DiceMenu.Visible
+end)
+
+---------------------------------------------------------------------
+-- AUTO BUY DICE SETTINGS MENU
+---------------------------------------------------------------------
+
+local AutoBuyDiceMenu = Instance.new("Frame")
+AutoBuyDiceMenu.Size = UDim2.new(0, 240, 0, 325)
+AutoBuyDiceMenu.Position = UDim2.new(0.55, 0, 0.2, 0)
+AutoBuyDiceMenu.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+AutoBuyDiceMenu.Active = true
+AutoBuyDiceMenu.Draggable = true
+AutoBuyDiceMenu.Visible = false
+AutoBuyDiceMenu.Parent = ScreenGui
+
+local ABTitle = Instance.new("TextLabel")
+ABTitle.Size = UDim2.new(1, 0, 0, 25)
+ABTitle.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+ABTitle.Text = "Auto Buy Dice Settings"
+ABTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+ABTitle.Parent = AutoBuyDiceMenu
+
+local ABScroll = Instance.new("ScrollingFrame")
+ABScroll.Size = UDim2.new(1, 0, 1, -25)
+ABScroll.Position = UDim2.new(0, 0, 0, 25)
+ABScroll.CanvasSize = UDim2.new(0, 0, 0, #diceList * 30)
+ABScroll.ScrollBarThickness = 6
+ABScroll.Parent = AutoBuyDiceMenu
+
+-- Store toggle states for Auto Buy
+local DiceEnabled = {}
+
+-- Create buttons for each dice in the Auto Buy settings
+for i, diceName in ipairs(diceList) do
+	DiceEnabled[diceName] = false
+
+	local button = Instance.new("TextButton")
+	button.Parent = ABScroll
+	button.Size = UDim2.new(1, -10, 0, 28)
+	button.Position = UDim2.new(0, 5, 0, (i - 1) * 30)
+	button.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+	button.TextColor3 = Color3.new(1, 1, 1)
+	button.Text = diceName .. " [OFF]"
+
+	button.MouseButton1Click:Connect(function()
+		DiceEnabled[diceName] = not DiceEnabled[diceName]
+		button.Text = diceName .. (DiceEnabled[diceName] and " [ON]" or " [OFF]")
+		button.BackgroundColor3 = DiceEnabled[diceName] and Color3.fromRGB(0, 170, 0) or Color3.fromRGB(60, 60, 60)
+	end)
+end
+
+AutoBuySettingsBtn.MouseButton1Click:Connect(function()
+	AutoBuyDiceMenu.Visible = not AutoBuyDiceMenu.Visible
+end)
+
+-- AUTO BUY DICE LOGIC
+local autoBuy = false
+
+AutoBuyToggleBtn.MouseButton1Click:Connect(function()
+	autoBuy = not autoBuy
+	if autoBuy then
+		AutoBuyToggleBtn.Text = "Auto Buy Dice: ON"
+		AutoBuyToggleBtn.BackgroundColor3 = Color3.fromRGB(30, 150, 30) -- Green for ON
+
+		task.spawn(function()
+			while autoBuy do
+				for diceName, enabled in pairs(DiceEnabled) do
+					if enabled then
+						PurchaseItem:InvokeServer(diceName)
+					end
+				end
+				task.wait(0.4)
+			end
+		end)
+	else
+		AutoBuyToggleBtn.Text = "Auto Buy Dice: OFF"
+		AutoBuyToggleBtn.BackgroundColor3 = Color3.fromRGB(100, 30, 30) -- Dark red for OFF
+	end
+end)
+
+
+---------------------------------------------------------------------
+-- AUTO COLLECT CASH (Existing logic)
+---------------------------------------------------------------------
+
+local autoCollect = false
+
+local function collectCash()
+	for _, name in ipairs(pedestalNames) do
+		ClaimCash:FireServer(name)
+	end
+end
+
+CashBtn.MouseButton1Click:Connect(function()
+	autoCollect = not autoCollect
+	if autoCollect then
+		CashBtn.Text = "Auto Collect Cash: ON"
+		CashBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+
+		task.spawn(function()
+			while autoCollect do
+				collectCash()
+				task.wait(1)
+			end
+		end)
+	else
+		CashBtn.Text = "Auto Collect Cash: OFF"
+		CashBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+	end
+end)
+
+---------------------------------------------------------------------
+-- AUTO REBIRTH (Existing logic)
+---------------------------------------------------------------------
+
+local autoRebirth = false
+
+RebirthBtn.MouseButton1Click:Connect(function()
+	autoRebirth = not autoRebirth
+	if autoRebirth then
+		RebirthBtn.Text = "Auto Rebirth: ON"
+		RebirthBtn.BackgroundColor3 = Color3.fromRGB(0, 170, 0)
+
+		task.spawn(function()
+			while autoRebirth do
+				pcall(function()
+					Rebirth:InvokeServer()
+				end)
+				task.wait(1)
+			end
+		end)
+	else
+		RebirthBtn.Text = "Auto Rebirth: OFF"
+		RebirthBtn.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+	end
+end)
